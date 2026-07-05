@@ -1,0 +1,986 @@
+{
+  "name": "leads",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "id": "04d6ebe7-11cf-4c61-b6e4-91ee6115f1ff",
+      "name": "Schedule Trigger (Every 30 min)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [
+        -2384,
+        1040
+      ],
+      "notes": "Dar 30 minute e sheet check karse. Tame change kari shakho."
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1GMjlSRZ7DIQk1A-r_CS92oouA6yKa-dCSUo2bh2GbvI",
+          "mode": "list",
+          "cachedResultName": "Input_Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GMjlSRZ7DIQk1A-r_CS92oouA6yKa-dCSUo2bh2GbvI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GMjlSRZ7DIQk1A-r_CS92oouA6yKa-dCSUo2bh2GbvI/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Status",
+              "lookupValue": "pending"
+            }
+          ]
+        },
+        "combineFilters": "AND",
+        "options": {
+          "returnAllMatches": "returnAllMatches"
+        }
+      },
+      "id": "6f155851-f07e-4e58-8a98-6a183a40f915",
+      "name": "Read Input Sheet (Pending Rows)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        -2160,
+        1040
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "P9hrbUxWtl1UyIZW",
+          "name": "Google Sheets OAuth2 API"
+        }
+      },
+      "notes": "Sheet columns: City | Business_Type | Status(pending/done)"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-has-rows",
+              "leftValue": "={{ $json.City }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "26f6259d-bf5b-4c91-b2cb-942c40af1204",
+      "name": "IF - Any Rows Found?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -1952,
+        1040
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const inputRow = $('Read Input Sheet (Pending Rows)').item.json;\nconst places = $json.results || $json || [];\n\nif (!places || places.length === 0) {\n  return [];\n}\n\nreturn places.map(place => ({\n  json: {\n    ...place,\n    _input_city: inputRow.City,\n    _input_business_type: inputRow.Business_Type,\n    _row_number: inputRow._rowNumber || inputRow.row_number || null\n  }\n}));"
+      },
+      "id": "5d2ae72b-d6f3-4f26-be3a-856cc51eac38",
+      "name": "Split + Keep Row Info",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1504,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge place details with row info\nconst detail = $json.result || {};\nconst prev = $('Split + Keep Row Info').item.json;\n\nreturn [{\n  json: {\n    ...detail,\n    _input_city: prev._input_city,\n    _input_business_type: prev._input_business_type,\n    _row_number: prev._row_number\n  }\n}];"
+      },
+      "id": "3746a470-3cff-4e0e-929a-1a09c5ec8561",
+      "name": "Merge Details + Row Info",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -1072,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1EepoODDUB3tH0sXZHMfpKb7FRVEGtI6tj-W2P6U48bQ",
+          "mode": "list",
+          "cachedResultName": "Results",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EepoODDUB3tH0sXZHMfpKb7FRVEGtI6tj-W2P6U48bQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1EepoODDUB3tH0sXZHMfpKb7FRVEGtI6tj-W2P6U48bQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Business Name": "={{ $json.business_name }}",
+            "City": "={{ $json._input_city }}",
+            "Business Type": "={{ $json._input_business_type }}",
+            "Address": "={{ $json.address }}",
+            "Phone": "={{ $json.phone }}",
+            "Website": "={{ $json.website || 'NO WEBSITE' }}",
+            "Rating": "={{ $json.rating }}",
+            "Has Blog": "={{ $json.has_blog ? 'YES' : 'NO' }}",
+            "Performance Score": "={{ $json.performance_score || 'N/A' }}",
+            "SEO Score": "={{ $json.seo_score || 'N/A' }}",
+            "Bugs Found": "={{ ($json.bugs_found || []).join(' | ') }}",
+            "Bugs Count": "={{ $json.bugs_count || 0 }}",
+            "Contact Email": "={{ $json.contact_email || 'NOT FOUND' }}",
+            "Email Sent": "={{ $json.contact_email ? 'YES' : 'NO' }}",
+            "Email Subject": "={{ $json.email_subject }}",
+            "Processed Date": "={{ new Date().toISOString().split('T')[0] }}"
+          },
+          "matchingColumns": [
+            "Business Name"
+          ],
+          "schema": [
+            {
+              "id": "Business Name",
+              "displayName": "Business Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Business Type",
+              "displayName": "Business Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Address",
+              "displayName": "Address",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Website",
+              "displayName": "Website",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contact Email",
+              "displayName": "Contact Email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Rating",
+              "displayName": "Rating",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Has Blog",
+              "displayName": "Has Blog",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Performance Score",
+              "displayName": "Performance Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "SEO Score",
+              "displayName": "SEO Score",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Bugs Found",
+              "displayName": "Bugs Found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Bugs Count",
+              "displayName": "Bugs Count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Sent",
+              "displayName": "Email Sent",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Email Subject",
+              "displayName": "Email Subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Processed Date",
+              "displayName": "Processed Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "1fe99855-96af-4937-a064-a1821ac6a8e1",
+      "name": "Google Sheets - Save to Results",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        928,
+        1168
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "P9hrbUxWtl1UyIZW",
+          "name": "Google Sheets OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1GMjlSRZ7DIQk1A-r_CS92oouA6yKa-dCSUo2bh2GbvI",
+          "mode": "list",
+          "cachedResultName": "Input_Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GMjlSRZ7DIQk1A-r_CS92oouA6yKa-dCSUo2bh2GbvI/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1GMjlSRZ7DIQk1A-r_CS92oouA6yKa-dCSUo2bh2GbvI/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Processed_At": "={{ new Date().toISOString() }}",
+            "Status": "Done",
+            "City": "={{ $json._input_city }}"
+          },
+          "matchingColumns": [
+            "City"
+          ],
+          "schema": [
+            {
+              "id": "City",
+              "displayName": "City",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Business_Type",
+              "displayName": "Business_Type",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Processed_At",
+              "displayName": "Processed_At",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "6d6a6e90-fea3-4f34-9860-d621bc4ac0a6",
+      "name": "Update Input Sheet - Mark Done",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        1136,
+        1072
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "P9hrbUxWtl1UyIZW",
+          "name": "Google Sheets OAuth2 API"
+        }
+      },
+      "notes": "Input sheet ma Status = done kari de so same row process na thay"
+    },
+    {
+      "parameters": {
+        "url": "https://maps.googleapis.com/maps/api/place/textsearch/json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "={{ $json.Business_Type + ' in ' + $json.City }}"
+            },
+            {
+              "name": "key",
+              "value": "AIzaSyC0WdgdJlZNpCOI7FVEsrRfP3wtJEv8r3c"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5f0fb65a-e974-4f59-be87-83785610c93e",
+      "name": "Google Places - Business Search1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -1728,
+        1024
+      ],
+      "notes": "Sheet row mathi City + Business_Type lese"
+    },
+    {
+      "parameters": {
+        "url": "https://maps.googleapis.com/maps/api/place/details/json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "place_id",
+              "value": "={{ $json.place_id }}"
+            },
+            {
+              "name": "fields",
+              "value": "name,formatted_address,formatted_phone_number,website,business_status,rating,user_ratings_total"
+            },
+            {
+              "name": "key",
+              "value": "AIzaSyC0WdgdJlZNpCOI7FVEsrRfP3wtJEv8r3c"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e0130ebe-7ec1-4053-a061-8f6fb36cde51",
+      "name": "Google Places - Get Details1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -1280,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "condition-website",
+              "leftValue": "={{ $json.website }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "46be0750-a97c-4424-9bcd-6df6dfec41a7",
+      "name": "IF - Website Exists?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -896,
+        1024
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/pagespeedonline/v5/runPagespeed",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "url",
+              "value": "={{ $json.website + '/contact' }}"
+            },
+            {
+              "name": "strategy",
+              "value": "mobile"
+            },
+            {
+              "name": "key",
+              "value": "AIzaSyC0WdgdJlZNpCOI7FVEsrRfP3wtJEv8r3c"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "04a0197e-64d0-4a6c-8e13-b058307dbedc",
+      "name": "PageSpeed - Website Analysis1",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [
+        -576,
+        544
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const bugData = $('Merge Details + Row Info').item?.json || {};\n\nconst perfScore = (bugData.performance_score || 0);\nconst seoScore = (bugData.seo_score || 0);\n\nconst bugs = [];\n\nif (perfScore < 50) bugs.push(`Slow Speed: ${perfScore}/100`);\nif (seoScore < 70) bugs.push(`Weak SEO: ${seoScore}/100`);\nif (!bugData.website?.startsWith('https')) bugs.push('No SSL');\nif (!bugData.has_blog) bugs.push('No Blog Section');\n\nreturn [{\n  json: {\n    ...bugData,\n    bugs_found: bugs,\n    bugs_count: bugs.length,\n    has_website: !!bugData.website\n  }\n}];"
+      },
+      "id": "6d079a05-9df7-4ba2-a56a-cdb3ed03a76a",
+      "name": "Analyze Website Bugs1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        976
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $json || {};\n\nreturn [{\n  json: {\n    ...data,\n    email_subject: data.email_subject || 'Website Opportunity',\n    email_body: data.email_body || 'Hello'\n  }\n}];"
+      },
+      "id": "04c1bc1f-5da1-4b4e-bcb7-367dec5208d3",
+      "name": "Parse AI Email1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        480,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "cond-email-found",
+              "leftValue": "={{ $json.contact_email }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "30676072-05af-41d2-95b0-d32c15700c71",
+      "name": "IF - Email Found?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        704,
+        1072
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.contact_email }}",
+        "subject": "={{ $json.email_subject }}",
+        "message": "={{ $json.email_body }}",
+        "options": {
+          "senderName": "Rudrabyte_Infotech"
+        }
+      },
+      "id": "2c6ab4eb-6e61-4eb2-a018-f01f609d44b1",
+      "name": "Gmail - Send Email1",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2,
+      "position": [
+        928,
+        944
+      ],
+      "webhookId": "bc995f99-ade1-4e4d-ae3a-78ce21a8a9b0",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "nE2uNpyZILXL6O6O",
+          "name": "Gmail OAuth2 API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $('Advanced Email Extraction').item?.json || \n             $('No Website - Prepare Data').item?.json || {};\n\nconst businessName = data.business_name || 'Business';\nconst bugsCount = data.bugs_count || 0;\nconst bugsList = (data.bugs_found || []).join('\\n');\nconst hasWebsite = data.website ? true : false;\n\nlet emailSubject, emailBody;\n\nif (hasWebsite) {\n  emailSubject = `${businessName} - Website Issues Found`;\n  emailBody = `Dear ${businessName},\n\nI analyzed your website and found ${bugsCount} issues:\n\n${bugsList}\n\nAt Rudrabyte_Infotech, we can fix these problems.\n\nCan we schedule a 15-minute call?\n\nBest regards,\nTeam Rudrabyte_Infotech\nrudrabyteinfotech.com`;\n} else {\n  emailSubject = `${businessName} - Get Online Today`;\n  emailBody = `Dear ${businessName},\n\nMost customers search Google before hiring. Without a website, you're invisible.\n\nYour competitors are getting those customers.\n\nAt Rudrabyte_Infotech, we build affordable websites.\n\nLet's discuss - free consultation!\n\nBest regards,\nTeam Rudrabyte_Infotech`;\n}\n\nreturn [{\n  json: {\n    ...data,\n    email_subject: emailSubject,\n    email_body: emailBody\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        256,
+        1072
+      ],
+      "id": "3e6e8218-26d3-40ed-95e0-41d92db608c8",
+      "name": "Generate Email Template"
+    },
+    {
+      "parameters": {
+        "jsCode": "const bugData = $('Analyze Website Bugs1').item?.json || {};\n\nlet html = '';\nlet emailFound = null;\nlet contactPageExists = false;\nlet aboutPageExists = false;\nlet hasBlogInContent = false;\nlet hasContactFormOrEmail = false;\n\n// Try Contact Page\ntry {\n  const contactHtml = $('Fetch Contact Page').item?.json?.body || \n                      $('Fetch Contact Page').item?.json?.data || '';\n  if (contactHtml && contactHtml.length > 100) {\n    contactPageExists = true;\n    html = contactHtml;\n  }\n} catch(e) {}\n\n// Try About Page\ntry {\n  const aboutHtml = $('Fetch About Page').item?.json?.body || \n                    $('Fetch About Page').item?.json?.data || '';\n  if (aboutHtml && aboutHtml.length > 100) {\n    aboutPageExists = true;\n    if (!html) html = aboutHtml; // Use if contact page nahi mila\n  }\n} catch(e) {}\n\n// Try Homepage\ntry {\n  const homeHtml = $('Fetch Homepage').item?.json?.body || \n                   $('Fetch Homepage').item?.json?.data || '';\n  if (homeHtml && homeHtml.length > 100) {\n    if (!html) html = homeHtml; // Use if neither exists\n  }\n} catch(e) {}\n\n// Email extraction\nconst emailRegex = /[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}/g;\nconst allEmails = html.match(emailRegex) || [];\n\nconst filtered = allEmails.filter(e => {\n  const lower = e.toLowerCase();\n  return !lower.includes('noreply') &&\n         !lower.includes('example') &&\n         !lower.includes('@wix') &&\n         !lower.includes('@wordpress') &&\n         !lower.includes('postmaster') &&\n         !lower.includes('webmaster') &&\n         !lower.includes('schema') &&\n         e.length < 80;\n});\n\nconst unique = [...new Set(filtered)];\nemailFound = unique[0] || null;\n\n// Blog detection\nhasBlogInContent = html.toLowerCase().includes('blog') || \n                   html.toLowerCase().includes('article') ||\n                   html.toLowerCase().includes('post');\n\n// Contact form detection\nhasContactFormOrEmail = html.toLowerCase().includes('contact') || \n                        emailFound !== null ||\n                        html.toLowerCase().includes('form');\n\nreturn [{\n  json: {\n    ...bugData,\n    contact_email: emailFound,\n    email_found: !!emailFound,\n    contact_page_exists: contactPageExists,\n    about_page_exists: aboutPageExists,\n    has_blog: hasBlogInContent,\n    has_contact_form: hasContactFormOrEmail,\n    emails_in_html: unique.length,\n    email_source: emailFound ? 'scraped_from_website' : 'none'\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        16,
+        1072
+      ],
+      "id": "1e868c4a-357e-4aa9-8c1c-0e638eda3fe2",
+      "name": "Advanced Email Extraction"
+    },
+    {
+      "parameters": {
+        "jsCode": "const bugData = $('Analyze Website Bugs1').item?.json || {};\n\nreturn [{\n  json: {\n    ...bugData,\n    contact_email: null,\n    email_found: false\n  }\n}];"
+      },
+      "id": "ff9f560c-22b5-4979-9292-d891d5a407be",
+      "name": "No Website - Prepare Data1",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        1536
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.website + '/contact' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -576,
+        768
+      ],
+      "id": "ffacf7ff-1894-4ef1-923d-ec0207b2c53e",
+      "name": "Fetch Contact Page"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.website + '/about' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -576,
+        976
+      ],
+      "id": "91d66958-98cc-415f-b186-e8124b4e5bfb",
+      "name": "Fetch About Page"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.website }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -544,
+        1232
+      ],
+      "id": "2c3fc0aa-221b-45cc-a76e-65f3b4a2695e",
+      "name": "Fetch Homepage"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger (Every 30 min)": {
+      "main": [
+        [
+          {
+            "node": "Read Input Sheet (Pending Rows)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Input Sheet (Pending Rows)": {
+      "main": [
+        [
+          {
+            "node": "IF - Any Rows Found?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Any Rows Found?": {
+      "main": [
+        [
+          {
+            "node": "Google Places - Business Search1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split + Keep Row Info": {
+      "main": [
+        [
+          {
+            "node": "Google Places - Get Details1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Details + Row Info": {
+      "main": [
+        [
+          {
+            "node": "IF - Website Exists?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Save to Results": {
+      "main": [
+        [
+          {
+            "node": "Update Input Sheet - Mark Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Places - Business Search1": {
+      "main": [
+        [
+          {
+            "node": "Split + Keep Row Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Places - Get Details1": {
+      "main": [
+        [
+          {
+            "node": "Merge Details + Row Info",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Website Exists?1": {
+      "main": [
+        [
+          {
+            "node": "PageSpeed - Website Analysis1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Contact Page",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch About Page",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Fetch Homepage",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Website - Prepare Data1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "PageSpeed - Website Analysis1": {
+      "main": [
+        [
+          {
+            "node": "Analyze Website Bugs1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Website Bugs1": {
+      "main": [
+        [
+          {
+            "node": "Advanced Email Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse AI Email1": {
+      "main": [
+        [
+          {
+            "node": "IF - Email Found?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF - Email Found?1": {
+      "main": [
+        [
+          {
+            "node": "Gmail - Send Email1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Sheets - Save to Results",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Sheets - Save to Results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail - Send Email1": {
+      "main": [
+        [
+          {
+            "node": "Update Input Sheet - Mark Done",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Email Template": {
+      "main": [
+        [
+          {
+            "node": "Parse AI Email1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Advanced Email Extraction": {
+      "main": [
+        [
+          {
+            "node": "Generate Email Template",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No Website - Prepare Data1": {
+      "main": [
+        [
+          {
+            "node": "Advanced Email Extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Contact Page": {
+      "main": [
+        [
+          {
+            "node": "Analyze Website Bugs1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch About Page": {
+      "main": [
+        [
+          {
+            "node": "Analyze Website Bugs1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Homepage": {
+      "main": [
+        [
+          {
+            "node": "Analyze Website Bugs1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "418fbf94-0532-4ae7-b87f-b6866adba4ba",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "09283aac67412c4327e0be22e43200ba9136174bddc540ae8d94924084f73775"
+  },
+  "nodeGroups": [],
+  "id": "1n0onR9PfkMKDsFL",
+  "tags": []
+}
